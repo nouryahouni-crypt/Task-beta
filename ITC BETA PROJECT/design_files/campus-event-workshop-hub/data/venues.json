@@ -1,0 +1,8 @@
+[
+  { "name": "Amphitheater A", "capacity": 120 },
+  { "name": "Lab 204", "capacity": 30 },
+  { "name": "Gallery Hall", "capacity": 60 },
+  { "name": "Innovation Hub", "capacity": 75 },
+  { "name": "Studio B", "capacity": 40 },
+  { "name": "Design Lab B2", "capacity": 40 }
+]

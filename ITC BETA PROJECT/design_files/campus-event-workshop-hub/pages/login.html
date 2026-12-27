@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in</title>
+<link rel="stylesheet" href="../css/theme.css">
+</head>
+<body class="login" data-page="login" data-root="../">
+<a class="b back" href="../index.html">Back to Discover</a>
+<main class="auth">
+  <span class="kicker">CAMPUS ACCESS</span>
+  <h1 id="title">Welcome back</h1>
+  <p>Sign in to book tickets, save events, or check in attendees.</p>
+  <div class="tabs">
+    <button type="button" class="on" data-mode="login">Sign in</button>
+    <button type="button" data-mode="register">Register</button>
+  </div>
+  <form id="authForm">
+    <label for="email">Campus email</label>
+    <input id="email" name="email" type="email" placeholder="lina@campus.edu" required>
+    <label for="password">Password</label>
+    <div class="pw">
+      <input id="password" name="password" type="password" placeholder="Enter your password" required minlength="6">
+      <button type="button" id="eye" aria-label="Show password" aria-pressed="false">👁</button>
+    </div>
+    <small id="authMsg" role="status" aria-live="polite" style="border:0;padding:8px 0 0;color:#f87171"></small>
+    <button id="go" class="submit" type="submit" value="login">Sign in</button>
+  </form>
+  <small>DEMO ACCOUNTS (SIMULATION)</small>
+  <div class="demo">
+    <button type="button" data-email="lina@campus.edu">Student Demo<span>lina@campus.edu</span></button>
+    <button type="button" data-email="admin@campus.edu">Admin Demo<span>admin@campus.edu</span></button>
+  </div>
+</main>
+<script src="../js/data.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/nav.js"></script>
+<script src="../js/app.js"></script>
+<script>
+(() => {
+  const form = document.getElementById('authForm');
+  const title = document.getElementById('title');
+  const go = document.getElementById('go');
+  const pw = document.getElementById('password');
+  const eye = document.getElementById('eye');
+  const msg = document.getElementById('authMsg');
+  let mode = 'login';
+
+  document.querySelectorAll('[data-mode]').forEach(t => {
+    t.addEventListener('click', () => {
+      mode = t.dataset.mode === 'register' ? 'register' : 'login';
+      document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === t));
+      title.textContent = mode === 'register' ? 'Welcome' : 'Welcome back';
+      go.value = mode;
+      go.textContent = mode === 'register' ? 'Register' : 'Sign in';
+      msg.textContent = '';
+    });
+  });
+
+  eye.addEventListener('click', () => {
+    const show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', String(show));
+    eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+
+  document.querySelectorAll('[data-email]').forEach(b => {
+    b.addEventListener('click', () => {
+      document.getElementById('email').value = b.dataset.email;
+      pw.value = 'demo123';
+      msg.textContent = '';
+    });
+  });
+
+  form.addEventListener('submit', e => {
+    const fd = new FormData(form);
+    const email = String(fd.get('email') || '');
+    const password = String(fd.get('password') || '');
+    const ok = mode === 'register'
+      ? Auth.register(email, password)
+      : Auth.login(email, password);
+    if (!ok) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      msg.textContent = mode === 'register'
+        ? 'That email is already registered.'
+        : 'Check your email and password.';
+      return;
+    }
+    e.preventDefault();
+    const next = new URLSearchParams(location.search).get('next');
+    let target = '../index.html';
+    if (next) {
+      const url = new URL(next, location.href);
+      if (url.protocol === location.protocol && url.host === location.host) target = url.href;
+    }
+    location.href = target;
+  }, true);
+})();
+</script>
+</body>
+</html>

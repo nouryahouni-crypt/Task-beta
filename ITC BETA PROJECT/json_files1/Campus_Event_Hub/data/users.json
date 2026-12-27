@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Lina B.",
+    "email": "lina@campus.edu",
+    "password": "demo123",
+    "role": "student"
+  },
+  {
+    "name": "Admin",
+    "email": "admin@campus.edu",
+    "password": "demo123",
+    "role": "admin"
+  }
+]

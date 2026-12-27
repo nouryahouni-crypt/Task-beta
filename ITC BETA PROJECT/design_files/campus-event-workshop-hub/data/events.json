@@ -1,0 +1,68 @@
+[
+  {
+    "id": "EV-101",
+    "title": "Spatial UI & Dark Glass Summit",
+    "type": "kn",
+    "date": "2026-12-28",
+    "time": "18:00",
+    "venue": "Amphitheater A",
+    "speaker": "Dr. Nadia Mansouri",
+    "seats": 14,
+    "image": "img-hero"
+  },
+  {
+    "id": "EV-204",
+    "title": "React & Vite Architecture Lab",
+    "type": "ws",
+    "date": "2026-12-29",
+    "time": "14:00",
+    "venue": "Lab 204",
+    "speaker": "Yacine K.",
+    "seats": 18,
+    "image": "img-1"
+  },
+  {
+    "id": "EV-205",
+    "title": "Spatial Glass Exhibition",
+    "type": "td",
+    "date": "2026-12-30",
+    "time": "10:00",
+    "venue": "Gallery Hall",
+    "speaker": "Lina Benali",
+    "seats": 9,
+    "image": "img-2"
+  },
+  {
+    "id": "EV-206",
+    "title": "Midnight Hardware & AI Sprint",
+    "type": "hk",
+    "date": "2026-12-30",
+    "time": "20:00",
+    "venue": "Innovation Hub",
+    "speaker": "Samir Haddad",
+    "seats": 4,
+    "image": "img-3"
+  },
+  {
+    "id": "EV-207",
+    "title": "3D Ticket Shaders & Three.js Stage",
+    "type": "kn",
+    "date": "2027-01-02",
+    "time": "17:30",
+    "venue": "Studio B",
+    "speaker": "Karim T.",
+    "seats": 0,
+    "image": "img-4"
+  },
+  {
+    "id": "EV-099",
+    "title": "Linux CLI Kickoff",
+    "type": "ws",
+    "date": "2026-11-10",
+    "time": "10:00",
+    "venue": "Lab 204",
+    "speaker": "Karim M.",
+    "seats": 0,
+    "image": "img-1"
+  }
+]

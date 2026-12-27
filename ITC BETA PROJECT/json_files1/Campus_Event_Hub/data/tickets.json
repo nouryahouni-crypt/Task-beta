@@ -1,0 +1,14 @@
+[
+  {
+    "code": "ITC-204-8821",
+    "event": "EV-204",
+    "email": "lina@campus.edu",
+    "status": "valid"
+  },
+  {
+    "code": "ITC-099-1104",
+    "event": "EV-099",
+    "email": "lina@campus.edu",
+    "status": "used"
+  }
+]

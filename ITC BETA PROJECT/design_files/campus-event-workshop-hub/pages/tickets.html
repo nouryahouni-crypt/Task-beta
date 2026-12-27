@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Tickets — Campus Event &amp; Workshop Hub</title>
+<link rel="stylesheet" href="../css/theme.css">
+<style>
+  .tickets-head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px; margin:28px 0 18px; }
+  .tickets-tabs { display:inline-flex; gap:8px; flex-wrap:wrap; }
+  .tickets-toolbar { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
+  .tickets-toolbar input[type="search"] { flex:1 1 260px; min-width:220px; }
+  .ticket-card { display:flex; flex-direction:column; gap:12px; }
+  .ticket-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .ticket-code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:0.06em; font-size:0.95rem; }
+  .ticket-qr-mini { width:88px; height:88px; display:grid; grid-template-columns:repeat(7,1fr); padding:6px; background:#fff; border-radius:8px; }
+  .ticket-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; }
+  .door-modal[hidden] { display:none; }
+  .door-modal { position:fixed; inset:0; z-index:999; background:rgba(6,8,14,0.92); display:grid; place-items:center; padding:20px; }
+  .door-card { width:min(440px,100%); background:#111522; color:#f8fafc; border:1px solid rgba(255,255,255,0.16); border-radius:16px; padding:24px; display:grid; gap:14px; text-align:center; }
+  .door-qr { width:196px; height:196px; margin:4px auto; padding:12px; background:#fff; border-radius:12px; display:grid; grid-template-columns:repeat(11,1fr); }
+  .door-code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:1.35rem; font-weight:700; letter-spacing:0.12em; }
+  .door-meta { text-align:left; font-size:0.92rem; line-height:1.5; opacity:0.9; }
+</style>
+</head>
+<body data-page="tickets" data-root="../">
+<div class="w">
+  <nav class="box r"></nav>
+  <main id="app"></main>
+</div>
+
+<div id="doorModal" class="door-modal" role="dialog" aria-modal="true" aria-labelledby="doorTitle" hidden>
+  <div class="door-card">
+    <div class="ticket-top">
+      <span class="t ok" id="doorStatus">valid</span>
+      <button type="button" class="b" id="closeDoor">Close Door Mode</button>
+    </div>
+    <h2 id="doorTitle" style="margin:0">Event Pass</h2>
+    <div id="doorQr" class="door-qr" aria-hidden="true"></div>
+    <div id="doorCode" class="door-code"></div>
+    <div class="f" style="justify-content:center">
+      <button type="button" class="b" id="copyCodeBtn">Copy Ticket Code</button>
+    </div>
+    <div id="doorMeta" class="door-meta"></div>
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/nav.js"></script>
+<script src="../js/app.js"></script>
+<script>
+(() => {
+  const state = { tab: 'upcoming', query: '', doorCode: null, lastTrigger: null };
+  const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const getUser = () => (typeof Auth !== 'undefined' && Auth.user ? Auth.user() : null);
+  const getEvent = id => (Data.db?.events || []).find(e => e.id === id) || null;
+  const isPast = ev => ev && new Date(`${ev.date}T${ev.time}`) <= new Date();
+  const isUpcomingTicket = t => t.status === 'valid' && getEvent(t.event) && !isPast(getEvent(t.event));
+  const badgeClass = s => (s === 'valid' ? 'ok' : s === 'used' ? 'badge amber' : 'no');
+
+  function mineAll() {
+    const u = getUser();
+    return u ? (Data.db?.tickets || []).filter(t => t.email === u.email) : [];
+  }
+
+  function qrGrid(seed, size) {
+    let h = 2166136261;
+    const src = String(seed || 'PASS');
+    for (let i = 0; i < src.length; i++) h = Math.imul(h ^ src.charCodeAt(i), 16777619);
+    return Array.from({ length: size * size }, (_, i) => {
+      const r = Math.floor(i / size), c = i % size;
+      const corner = (r < 2 && c < 2) || (r < 2 && c >= size - 2) || (r >= size - 2 && c < 2);
+      const on = corner ? 1 : (((h >>> (i % 24)) ^ (i * 13 + r * 7)) & 1);
+      return `<span style="background:${on ? '#0b0f19' : '#ffffff'}"></span>`;
+    }).join('');
+  }
+
+  function closeDoorModal() {
+    state.doorCode = null;
+    const modal = document.getElementById('doorModal');
+    if (modal) modal.hidden = true;
+    if (state.lastTrigger && typeof state.lastTrigger.focus === 'function') {
+      state.lastTrigger.focus();
+      state.lastTrigger = null;
+    }
+  }
+
+  function renderDoor() {
+    const modal = document.getElementById('doorModal');
+    if (!modal) return;
+    if (!state.doorCode) return closeDoorModal();
+    const t = mineAll().find(x => x.code === state.doorCode);
+    if (!t) return closeDoorModal();
+    const ev = getEvent(t.event);
+    const statusEl = document.getElementById('doorStatus');
+    statusEl.className = `t ${badgeClass(t.status)}`;
+    statusEl.textContent = t.status;
+    document.getElementById('doorTitle').textContent = ev ? ev.title : t.event;
+    document.getElementById('doorQr').innerHTML = qrGrid(`${t.code}:${t.event}`, 11);
+    document.getElementById('doorCode').textContent = t.code;
+    document.getElementById('copyCodeBtn').textContent = 'Copy Ticket Code';
+    document.getElementById('doorMeta').innerHTML =
+      `<strong>Attendee:</strong> ${escHtml(t.email)}<br>` +
+      `<strong>Event ID:</strong> ${escHtml(t.event)}<br>` +
+      `<strong>When:</strong> ${escHtml(ev ? `${ev.date} · ${ev.time}` : 'TBD')}<br>` +
+      `<strong>Venue:</strong> ${escHtml(ev ? ev.venue : 'Campus Venue')}` +
+      (t.usedAt ? `<br><strong>Checked in:</strong> ${escHtml(new Date(t.usedAt).toLocaleString())}` : '');
+    modal.hidden = false;
+    document.getElementById('closeDoor')?.focus();
+  }
+
+  function paint() {
+    const app = document.getElementById('app');
+    const u = getUser();
+    if (!app || !u) return;
+
+    const all = mineAll();
+    const upcoming = all.filter(isUpcomingTicket);
+    const history = all.filter(t => !isUpcomingTicket(t));
+    const q = state.query.trim().toLowerCase();
+    const list = (state.tab === 'upcoming' ? upcoming : history).filter(t => {
+      if (!q) return true;
+      const ev = getEvent(t.event);
+      return `${t.code} ${t.event} ${t.status} ${ev?.title || ''} ${ev?.venue || ''}`.toLowerCase().includes(q);
+    });
+
+    app.innerHTML = `
+      <section class="tickets-head">
+        <div>
+          <h1 style="margin:0">My Tickets</h1>
+          <small>${escHtml(u.email)} · ${upcoming.length} upcoming · ${history.length} past/cancelled</small>
+        </div>
+        <div class="tickets-tabs">
+          <button type="button" class="b ${state.tab === 'upcoming' ? 'red' : ''}" data-tab="upcoming" aria-pressed="${state.tab === 'upcoming'}">Upcoming (${upcoming.length})</button>
+          <button type="button" class="b ${state.tab === 'history' ? 'red' : ''}" data-tab="history" aria-pressed="${state.tab === 'history'}">Past &amp; Cancelled (${history.length})</button>
+        </div>
+      </section>
+      <div class="tickets-toolbar">
+        <input id="ticketSearch" type="search" value="${escHtml(state.query)}" placeholder="Search event, venue, or ticket code...">
+        <a class="b" href="../pages/events.html">Browse Events</a>
+      </div>
+      <div class="g g2">${list.length ? list.map(t => {
+        const ev = getEvent(t.event);
+        const upcomingOk = isUpcomingTicket(t);
+        return `<article class="box ticket-card">
+          <div class="ticket-top">
+            <span class="t ${badgeClass(t.status)}">${escHtml(t.status)}</span>
+            <span class="ticket-code">${escHtml(t.code)}</span>
+          </div>
+          <div>
+            <h3 style="margin:0 0 4px">${escHtml(ev ? ev.title : t.event)}</h3>
+            <small>${escHtml(ev ? `${ev.date} · ${ev.time} · ${ev.venue}` : t.event)}</small>
+            ${t.usedAt ? `<small>Checked in: ${escHtml(new Date(t.usedAt).toLocaleString())}</small>` : ''}
+          </div>
+          <div class="ticket-qr-mini" aria-hidden="true">${qrGrid(t.code, 7)}</div>
+          <div class="ticket-actions">
+            <button type="button" class="b red" data-door="${escHtml(t.code)}">Door Mode</button>
+            ${upcomingOk
+              ? `<button type="button" class="b" data-act="cancel" data-id="${escHtml(t.code)}">Cancel Ticket</button>`
+              : `<a class="b" href="../pages/event.html?id=${encodeURIComponent(t.event)}">Event Info</a>`}
+          </div>
+        </article>`;
+      }).join('') : '<div class="box"><p>No tickets in this view.</p></div>'}</div>`;
+
+    document.getElementById('ticketSearch')?.addEventListener('input', e => {
+      state.query = e.target.value;
+      const caret = e.target.selectionStart;
+      paint();
+      const box = document.getElementById('ticketSearch');
+      box.focus();
+      box.setSelectionRange(caret, caret);
+    });
+    if (state.doorCode) renderDoor();
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-act="cancel"]')) setTimeout(paint, 0);
+  }, true);
+
+  document.addEventListener('click', async e => {
+    const tab = e.target.closest('[data-tab]');
+    if (tab) return (state.tab = tab.dataset.tab, paint());
+    const door = e.target.closest('[data-door]');
+    if (door) {
+      state.lastTrigger = door;
+      state.doorCode = door.dataset.door;
+      return renderDoor();
+    }
+    if (e.target.id === 'copyCodeBtn' && state.doorCode) {
+      try {
+        await navigator.clipboard.writeText(state.doorCode);
+        e.target.textContent = 'Copied!';
+      } catch {
+        e.target.textContent = state.doorCode;
+      }
+      return;
+    }
+    if (e.target.id === 'closeDoor' || e.target.id === 'doorModal') closeDoorModal();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && state.doorCode) closeDoorModal();
+  });
+
+  window.addEventListener('storage', () => setTimeout(paint, 0));
+  window.addEventListener('pageshow', e => { if (e.persisted) setTimeout(paint, 0); });
+  Data.load().then(() => setTimeout(paint, 0));
+})();
+</script>
+</body>
+</html>
